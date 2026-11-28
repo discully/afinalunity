@@ -5,7 +5,7 @@
 On the game DVD, you will find 'STTNG.ZIP' which contains the following files:
 
 | Extension | Description               | Number | Interesting Files          | afu_to_png         | afu_to_json        | afu_to_wav         |
-| :---      | :---                      | ---:   | :---                       | :---|              | :---|              | :---|              |
+| :---      | :---                      | ---:   | :---                       | :---:              | :---:              | :---:              |
 | 3DR       | 3D ship model (simple)    |      9 |                            |                    | :heavy_check_mark: |                    |
 | 3DV       | 3D ship model (full)      |     49 |                            |                    | :heavy_check_mark: |                    |
 | ANM       | animation (same format as .mrg) |      1 | phaser.anm           | :heavy_check_mark: |                    |                    |
