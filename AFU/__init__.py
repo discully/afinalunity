@@ -19,7 +19,7 @@ from .Sprite import sprite, spriteLst
 from .Tactic import bin
 from .Terminal import terminal
 from .Utils import Encoder
-from .Video import fvf
+from .Video import fvf, FvfDecoder
 from .World import WorldId, worldStrt, worldList, worldObj, worldSlScr, worldStScr, adviceDat
 
 
@@ -42,7 +42,7 @@ __all__ = [
 	"bin",
 	"terminal",
 	"Encoder",
-	"fvf",
+	"fvf", "FvfDecoder",
 	"WorldId", "worldStrt", "worldList", "worldObj", "worldSlScr", "worldStScr", "adviceDat",
 	]
 

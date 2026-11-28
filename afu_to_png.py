@@ -63,6 +63,16 @@ def export(name, afu_image):
 		png_image.save("{0}.png".format(name))
 
 
+def exportVideo(video_path, output_file_name):
+	"""Export every frame of an FVF video as a PNG: <name>.<frame number>.png"""
+	video = AFU.fvf(video_path)
+	decoder = AFU.Video.FvfDecoder(video)
+	width = video["image_header"]["width"]
+	height = video["image_header"]["height"]
+	for i,rgb in enumerate(decoder.frames()):
+		PIL_Image.frombytes("RGB", (width, height), rgb).save("{}.{:05}.png".format(output_file_name, i), "PNG")
+
+
 def getFilePath(file_name, image_path, argument):
 	if argument is not None:
 		return argument
@@ -84,9 +94,6 @@ def main():
 	parser.add_argument("-o", "--output_dir", type=Path, help="Output directory to place images in", default=".")
 	args = parser.parse_args()
 
-	global_palette_path = AFU.Palette.getGlobalPalettePath(args.image_file, args.palette)
-
-	afu_file = AFU.File.File(args.image_file)
 	output_file_name = args.output_dir.joinpath(args.image_file.name)
 
 	file_type = AFU.identify( args.image_file )
@@ -131,7 +138,7 @@ def main():
 			export("{}.{}".format(output_file_name, i), image)
 	
 	elif file_type == AFU.FileType.CURSOR:
-		cursors = AFU.cursor(args.image_file, global_palette_path)
+		cursors = AFU.cursor(args.image_file, AFU.Palette.getGlobalPalettePath(args.image_file, args.palette))
 		for cursor in cursors:
 			export(output_file_name.with_name(cursor.name), cursor)
 
@@ -141,8 +148,8 @@ def main():
 			print("Path to background image required for computer database, but was not provided and could not be guessed.")
 			parser.print_help()
 			return
-		
-		palette = AFU.Palette.fullPalette(background_path, global_palette_path)
+
+		palette = AFU.Palette.fullPalette(background_path, AFU.Palette.getGlobalPalettePath(args.image_file, args.palette))
 
 		computer = AFU.computerDb(args.image_file)
 		for offset,entry in computer.items():
@@ -154,6 +161,10 @@ def main():
 	elif file_type == AFU.FileType.PALETTE:
 		image = drawPalette( AFU.pal(args.image_file) )
 		image.export("{}.png".format(output_file_name))
+
+	elif file_type == AFU.FileType.VIDEO:
+		exportVideo(args.image_file, output_file_name)
+		return
 
 	else:
 		print("Unsupported file type: {}".format(file_type))
