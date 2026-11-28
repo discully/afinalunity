@@ -5,7 +5,7 @@
 On the game DVD, you will find 'STTNG.ZIP' which contains the following files:
 
 | Extension | Description               | Number | Interesting Files          | afu_to_png         | afu_to_json        | afu_to_wav         |
-| :---      | :---                      | ---:   | :---                       | :---               | :---               | :---               |
+| :---      | :---                      | ---:   | :---                       | :---|              | :---|              | :---|              |
 | 3DR       | 3D ship model (simple)    |      9 |                            |                    | :heavy_check_mark: |                    |
 | 3DV       | 3D ship model (full)      |     49 |                            |                    | :heavy_check_mark: |                    |
 | ANM       | animation (same format as .mrg) |      1 | phaser.anm           | :heavy_check_mark: |                    |                    |
@@ -21,7 +21,7 @@ On the game DVD, you will find 'STTNG.ZIP' which contains the following files:
 | &vellip;  | screen startups           |      9 | w_{world}strt.bst          |                    | :heavy_check_mark: |                    |
 | &vellip;  | screen objects            |    126 | w{world}##obj.bst          |                    | :heavy_check_mark: |                    |
 | &vellip;  | index of world id's       |      1 | worlname.bst               |                    | :heavy_check_mark: |                    |
-| &DAT      | cursors                   |      2 | cursor.dat, waitcurs.dat   | :heavy_check_mark: |                    |                    |
+| DAT       | cursors                   |      2 | cursor.dat, waitcurs.dat   | :heavy_check_mark: |                    |                    |
 | &vellip;  | alert levels settings     |      5 | level{alert}.dat           |                    | :heavy_check_mark: |                    |
 | &vellip;  | advice index              |      6 | w{world}a000.dat           |                    | :heavy_check_mark: |                    |
 | &vellip;  | triggers                  |      1 | trigger.dat                |                    | :heavy_check_mark: |                    |
@@ -33,7 +33,7 @@ On the game DVD, you will find 'STTNG.ZIP' which contains the following files:
 | `no ext`  | list of files             |      1 | list                       |                    | :heavy_check_mark: |                    |
 | &vellip;  | computer state            |      1 | compstat                   |                    | :heavy_check_mark: |                    |
 | FON       | font                      |     10 |                            | :heavy_check_mark: | :heavy_check_mark: |                    |
-| FVF       | video                     |     27 |                            |                    | :heavy_check_mark: | :heavy_check_mark: |
+| FVF       | video                     |     27 |                            | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
 | LBM       | 3D texture images         |      4 |                            | :heavy_check_mark: | :heavy_check_mark: |                    |
 | MAP       | Maps from object_id to *  |      3 | icon.map, movie.map, phaser.map |               | :heavy_check_mark: |                    |
 | MAC       | audio (sound effects)     |    103 |                            |                    |                    | :heavy_check_mark: |

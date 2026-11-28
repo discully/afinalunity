@@ -5,21 +5,26 @@ Tools for extracting files from A Final Unity, the classic Star Trek: The Next G
 Information on the different files in A Final Unity is documented in [FILES.md](FILES.md),
 and [ASTRO.md](ASTRO.md) contains information specifically on the astrogation files.
 
-The `AFU` directory contains the python module, and the various `afu_*.py` files are applications
+The `AFU` directory contains the python module, and the `afu_*.py` files are applications
 which perform various tasks:
- * afu_to_png - Exports `.png` images
- * afu_to_json - Exports information as `.json` files
- * afu_to_wav - Converts audio files to `.wav`
- * afu_astro - Combines `astro.db` with either a `SAVEGAME` file or `ast_stat.dat` to produce a `.json` with additional information about the game space
- * afu_scan_all - Edits a `SAVEGAME` file to make all star systems visible and scanned
- * afu_subtitles - Outputs a file containing subtitles for what is said in voice audio files
- * afu_ojects - Identifies the name of the object in a file, or searches for object files which match a name
+ * Converters:
+   * afu_to_png - Converts images to `.png`
+   * afu_to_json - Exports information as `.json`
+   * afu_to_wav - Converts audio to `.wav`
+   * afu_to_gtlf - Converts 3D models to `.gtLF`
+   * afu_to_mp4 - Converts videos to `.mp4`
+ * Utilities:
+   * afu_astro - Combines `astro.db` with either a `SAVEGAME` file or `ast_stat.dat` to produce a `.json` with additional information about the game space
+   * afu_scan_all - Edits a `SAVEGAME` file to make all star systems visible and scanned
+   * afu_subtitles - Creates a file containing subtitles for what is said in `.vac` voice audio files
+   * afu_ojects - Identifies the name of the object in a `.bst` file, or searches for object files which match a name
 
- More details on each of those applications is provided below.
+ More details are provided below, and a full list of [dependencies](#dependencies) is near the bottom.
+
 
  ## Data Files
 
- The `afu_to_json.py` application will converst the majority of files to `.json`, containing as much of their data as I currently understand.
+ The `afu_to_json.py` application will convert the majority of files to `.json`, containing as much of their data as I understand.
 
  For exampole:
  ```sh
@@ -32,10 +37,11 @@ which perform various tasks:
  python3 afu_to_json.py astro.db -o /my/output/dir
  ```
 
+
 ## Image Files
 
 The `afu_to_png.py` application converts `.spr` and `.spt` sprites, `.rm` and `.scr` backgrounds, `.fon` fonts, `.mrg` menus, and `.img` and `.lbm` textures to PNG.
-It will also export images from `computer.db`.
+It will also export images from `computer.db` and all the frames from `.fvf` videos.
 
 The application requires the [Pillow](http://python-pillow.github.io) module to be installed.
 
@@ -71,6 +77,7 @@ will output a png for all 49 images used to illustrate various computer entries.
 ## Audio Files
 
 The `.rac` `.vac` and `.mac` files contain audio. The `afu_to_wav.py` applications converts them to `.wav`.
+It will also extract audio from `.fvf` video files, and from any `.spr` files which contain `DIGI` audio blocks.
 
 The application requires the [audioop-lts](https://github.com/AbstractUmbra/audioop) module to be installed.
 
@@ -80,9 +87,6 @@ For example:
 python3 afu_to_wav.py redalert.mac
 ```
 will output `readalert.mac.wav`.
-
-The `afu_to_wav.py` application will also extract audio from `.fvf` video files,
-and from any `.spr` files which contain `DIGI` audio blocks.
 
 
 ### Finding Voice Files
@@ -104,12 +108,16 @@ It's not perfect yet, but the vast majority are correct.
 
 The `.fvf` files contain the cutscene videos. 
 
-Support is still in active development, and correct output isn't be guaranteed.
-Whilst all the files run, I haven't verified that they do so correctly.
+The `afu_to_mp4.py` application will output a `.mp4` version of the video, provided `ffpeg` is installed and in PATH.
+For example:
+```sh
+python3 afu_to_mp4.py warpout2.fvf
+```
+Will export `warpout2.fvf.mp4`.
 
 The `afu_to_json.py` application will output a `.json` file describing a video file's structure,
-and the `afu_to_wav.py` applciation will output a `.wav` file with the video's audio in it.
-The end goal will be to convert the entire video, but that is a work in progress.
+the `afu_to_wav.py` applciation will output a `.wav` file with the video's audio in it,
+and the `afu_to_png.py` application will output `.png` files for every frame.
 
 
 ## 3D Models
@@ -128,8 +136,8 @@ The 3D models used during combat are comprised of three file types:
    * `.lbm`
 
 The `afu_to_gltf.py` application will take a model, material and textures and convert to a single `.gtlf` file, which is compatible
-with most 3D graphics software (e.g. Blender). You give it the model file and it will load the material and texture files from the 
-same directory.
+with most 3D graphics software (e.g. Blender). You give it the model file and it will attempt to load the material and texture files
+from the same directory.
 
 For example:
 ```sh
@@ -139,7 +147,7 @@ will output `enterprs.3dv.gtlf`.
 
 You can optionally apply the damage material/textures instead:
 ```sh
-python3 afu_to_gtlf.py enterprs.3dv
+python3 afu_to_gtlf.py enterprs.3dv -d
 ```
 will output `denterprs.3dv.gtlf`.
 
@@ -176,6 +184,7 @@ o_5f0106.bst    'Admiral Reddreck'          {'id': 6, 'screen': 1, 'world': 95, 
 ```
 The `--name` search term is case insensitive, and will match any object which contains that text in its name.
 
+
 ## SAVEGAME Files
 
 The SAVEGAME files are found in the install directory.
@@ -203,6 +212,7 @@ python3 afu_scan_all.py SAVEGAME/SAVEGAME.5
 ```
 will make all systems in `SAVEGAME.5` available to the player next time it's loaded.
 
+
 ## Astrogation
 
 The primary information about the in-game space is stored in `astro.db`, but that doesn't contain everything
@@ -226,6 +236,16 @@ the name of what you'd like to export:
 ```sh
 python3 afu_astro.py astro.db ast_stat.dat --name "Steger Delta"
 ```
+
+
+## Dependencies
+
+ * Python Modules:
+   * [Pillow](https://python-pillow.github.io)
+   * [audioop-lts](https://github.com/AbstractUmbra/audioop)
+   * [pygltflib](https://github.com/pygfx/gltflib)
+ * Other:
+   * [ffmpeg](https://www.ffmpeg.org/) - must also be in PATH
 
 
 ## Thanks
