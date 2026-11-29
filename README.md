@@ -11,7 +11,7 @@ which perform various tasks:
    * afu_to_png - Converts images to `.png`
    * afu_to_json - Exports information as `.json`
    * afu_to_wav - Converts audio to `.wav`
-   * afu_to_gtlf - Converts 3D models to `.gtLF`
+   * afu_to_gltf - Converts 3D models to `.glTF`
    * afu_to_mp4 - Converts videos to `.mp4`
  * Utilities:
    * afu_astro - Combines `astro.db` with either a `SAVEGAME` file or `ast_stat.dat` to produce a `.json` with additional information about the game space
