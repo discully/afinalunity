@@ -379,6 +379,32 @@ def readCombatAudio(f, print_audio=False):
 	return combat_audio
 
 
+# Structure Formats
+
+def _readStructureFormatEntry(f):
+	entry = {}
+	entry["name"] = _readOffsetString(f)
+	#entry["name"] = f.readUInt32()
+	entry["type"] = f.readUInt32()
+	entry["count"] = f.readUInt32()
+	entry["fmt"] = _readOffsetString(f)
+	#entry["fmt"] = f.readUInt32()
+	entry["extra"] = f.readUInt32()
+	entry["flags"] = f.readUInt8()
+	for i in range(3):
+		assert f.readUInt8() == 0
+	return entry
+
+def readStructureFormat(f):
+	fmt = {}
+	header = _readStructureFormatEntry(f)
+	fmt["type"] = header["name"]
+	fmt["format"] = [_readStructureFormatEntry(f) for i in range(header["type"] - 1)]
+	return fmt
+
+	
+
+
 
 OVERLAY_OFFSET = 0x5fea4
 DATA_SEGMENT_OFFSET = OVERLAY_OFFSET + 0xf0000 # 0x14fea4
@@ -394,6 +420,10 @@ ENGINEERING_RECTANGLES_OFFSET = 0x719b4
 SHIP_SYSTEMS_ENTERPRISE_OFFSET = 0x71ae8
 SHIP_SYSTEMS_OTHER_OFFSET = 0x7303c
 COMBAT_AUDIO_OFFSET = 0x73d0c
+FORMAT_LIST_STRUCT = 0x103498 - 0xf0000
+FORMAT_WIN_STRUCT = 0x1034e0 - 0xf0000
+FORMAT_OBJECT_CLASS = 0x1036d8 - 0xf0000
+FORMAT_OBJECT_STRUCT = 0x103b28 - 0xf0000
 
 
 SECTIONS = {
@@ -408,6 +438,10 @@ SECTIONS = {
 	"Ship Systems (Enterprise)": (SHIP_SYSTEMS_ENTERPRISE_OFFSET, readShipSystemsEnterprise),
 	"Ship Systems (Other)": (SHIP_SYSTEMS_OTHER_OFFSET, readShipSystemsOther),
 	"Combat Audio": (COMBAT_AUDIO_OFFSET, readCombatAudio),
+	"List Struct Format": (FORMAT_LIST_STRUCT, readStructureFormat),
+	"Window Struct Format": (FORMAT_WIN_STRUCT, readStructureFormat),
+	"Object Class Format": (FORMAT_OBJECT_CLASS, readStructureFormat),
+	"Object Struct Format": (FORMAT_OBJECT_STRUCT, readStructureFormat)
 }
 
 
@@ -427,6 +461,10 @@ def ovl(ovl_path):
 		"Ship Systems (Enterprise)",
 		"Ship Systems (Other)",
 		"Combat Audio",
+		"List Struct Format",
+		"Window Struct Format",
+		"Object Class Format",
+		"Object Struct Format"
 	]
 
 	data = {}
