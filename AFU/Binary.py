@@ -56,6 +56,33 @@ def readBridgeItems(f, print_items=False):
 
 
 
+# Transporter
+
+
+def _readAwayTeamPreset(f):
+	preset = {}
+
+	team = [f.readUInt32() for i in range(5)]
+	preset["team"] = team[ : team.index(0xffffffff)]
+
+	inventory = f.readUInt32()
+	p = f.pos()
+	preset["inventory"] = []
+	f.setOffset(inventory)
+	while inventory != 0xffffffff:
+		inventory = f.readUInt32()
+		if inventory != 0xffffffff:
+			preset["inventory"].append(inventory)
+	f.setPosition(p)
+
+	return preset
+
+
+def readAwayTeamPresets(f):
+	return [_readAwayTeamPreset(f) for i in range(8)]
+
+
+
 # Engineering
 
 def _readEngineeringReadout(f):
@@ -409,25 +436,27 @@ def readStructureFormat(f):
 OVERLAY_OFFSET = 0x5fea4
 DATA_SEGMENT_OFFSET = OVERLAY_OFFSET + 0xf0000 # 0x14fea4
 
-BRIDGE_ITEMS_OFFSET = 0x6fb54
-ENGINEERING_READOUTS_OFFSET = 0x70424
-ENGINEERING_SCREEN_BUTTONS_OFFSET = 0x71144
+BRIDGE_ITEMS_OFFSET 				= 0x6fb54
+AWAY_TEAM_PRESETS_OFFSET 			= 0x7025c
+ENGINEERING_READOUTS_OFFSET			= 0x70424
+ENGINEERING_SCREEN_BUTTONS_OFFSET 	= 0x71144
 ENGINEERING_DELEGATE_BUTTONS_OFFSET = 0x71204
-ENGINEERING_LABELS_OFFSET = 0x7126c
-ENGINEERING_MRG_GRAPHICS_OFFSET = 0x71708
-ENGINEERING_TABS_OFFSET = 0x71874
-ENGINEERING_RECTANGLES_OFFSET = 0x719b4
-SHIP_SYSTEMS_ENTERPRISE_OFFSET = 0x71ae8
-SHIP_SYSTEMS_OTHER_OFFSET = 0x7303c
-COMBAT_AUDIO_OFFSET = 0x73d0c
-FORMAT_LIST_STRUCT = 0x103498 - 0xf0000
-FORMAT_WIN_STRUCT = 0x1034e0 - 0xf0000
-FORMAT_OBJECT_CLASS = 0x1036d8 - 0xf0000
-FORMAT_OBJECT_STRUCT = 0x103b28 - 0xf0000
+ENGINEERING_LABELS_OFFSET 			= 0x7126c
+ENGINEERING_MRG_GRAPHICS_OFFSET 	= 0x71708
+ENGINEERING_TABS_OFFSET 			= 0x71874
+ENGINEERING_RECTANGLES_OFFSET 		= 0x719b4
+SHIP_SYSTEMS_ENTERPRISE_OFFSET 		= 0x71ae8
+SHIP_SYSTEMS_OTHER_OFFSET 			= 0x7303c
+COMBAT_AUDIO_OFFSET 				= 0x73d0c
+FORMAT_LIST_STRUCT 					= 0x13498
+FORMAT_WIN_STRUCT 					= 0x134e0
+FORMAT_OBJECT_CLASS 				= 0x136d8
+FORMAT_OBJECT_STRUCT 				= 0x13b28
 
 
 SECTIONS = {
 	"Bridge Items": (BRIDGE_ITEMS_OFFSET, readBridgeItems),
+	"Away Team Presets": (AWAY_TEAM_PRESETS_OFFSET, readAwayTeamPresets),
 	"Engineering Readouts": (ENGINEERING_READOUTS_OFFSET, readEngineeringReadouts),
 	"Engineering Screen Buttons": (ENGINEERING_SCREEN_BUTTONS_OFFSET, readEngineeringScreenButtons),
 	"Engineering Delegate Buttons": (ENGINEERING_DELEGATE_BUTTONS_OFFSET, readEngineeringDelegateButton),
@@ -451,6 +480,7 @@ def ovl(ovl_path):
 
 	sections = [
 		"Bridge Items",
+		"Away Team Presets",
 		"Engineering Readouts",
 		"Engineering Screen Buttons",
 		"Engineering Delegate Buttons",
