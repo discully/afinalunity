@@ -89,10 +89,10 @@ The following enumerations are used in file names:
 
 ## Worlds
 * 00 -
-* 02 - Allanor
-* 03 - Morassia
-* 04 - Mertens Orbital Station
-* 05 - Frigis (Shonoisho Epsilon VI)
+* 02 - Allanor (Brinus Zeta II, "Admin World")
+* 03 - Morassia (Euterpe Epsilon II, "Zoo World")
+* 04 - Mertens Orbital Station  (Cymkoe IV, "Lab")
+* 05 - Frigis (Shonoisho Epsilon VI, "5th")
 * 06 - Unity Device
 * 07 - Horst III
 * 10 - Combat
