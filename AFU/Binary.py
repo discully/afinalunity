@@ -59,7 +59,39 @@ def readBridgeItems(f, print_items=False):
 # Transporter
 
 
-def _readAwayTeamPreset(f):
+def readTransporterPads(f):
+	pads = []
+	for i in range(4):
+		pad = {}
+		pad["img_coords"] = (f.readUInt32(), f.readUInt32())
+		pad["spr_coords"] = (f.readUInt32(), f.readUInt32())
+		pad["spr_scale"] = f.readUInt32()
+		assert(f.readUInt32() == 0xffffffff) # current object
+		assert(f.readUInt32() == 0xffffffff) # prev object
+		assert(f.readUInt32() == 0x00000000) # sprite pointer
+		pads.append(pad)
+
+	return pads
+
+
+def _readSpriteStop(f):
+	stop = {}
+	stop["coords"] = (f.readUInt32(), f.readUInt32())
+	stop["unknown_8"] = f.readUInt16()
+	stop["unknown_a"] = f.readUInt16()
+	stop["region"] = f.readUInt16()
+	stop["scale"] = f.readUInt16()
+
+
+def readSpriteStopsWalkIn(f):
+	return [_readSpriteStop(f) for i in range(6)]
+
+
+def readSpriteStopsWalkOut(f):
+	return [_readSpriteStop(f) for i in range(4)]
+
+
+def _readTransporterTeamPreset(f):
 	preset = {}
 
 	team = [f.readUInt32() for i in range(5)]
@@ -78,8 +110,12 @@ def _readAwayTeamPreset(f):
 	return preset
 
 
-def readAwayTeamPresets(f):
-	return [_readAwayTeamPreset(f) for i in range(8)]
+def readTransporterTeamPresets(f):
+	return [_readTransporterTeamPreset(f) for i in range(8)]
+
+
+def readTransporterBeamdownCoords(f):
+	return [ (f.readUInt16(), f.readUInt16()) for i in range(9)]
 
 
 
@@ -437,7 +473,11 @@ OVERLAY_OFFSET = 0x5fea4
 DATA_SEGMENT_OFFSET = OVERLAY_OFFSET + 0xf0000 # 0x14fea4
 
 BRIDGE_ITEMS_OFFSET 				= 0x6fb54
-AWAY_TEAM_PRESETS_OFFSET 			= 0x7025c
+TRANSPORTER_PADS_OFFSET 			= 0x7002C
+TRANSPORTER_WALKIN_STOPS_OFFSET		= 0x700AC
+TRANSPORTER_WALKOUT_STOPS_OFFSET	= 0x7010C
+TRANSPORTER_TEAM_PRESETS_OFFSET 	= 0x7025c
+TRANSPORTER_BEAMDOWN_COORDS_OFFSET 	= 0x70380
 ENGINEERING_READOUTS_OFFSET			= 0x70424
 ENGINEERING_SCREEN_BUTTONS_OFFSET 	= 0x71144
 ENGINEERING_DELEGATE_BUTTONS_OFFSET = 0x71204
@@ -456,7 +496,11 @@ FORMAT_OBJECT_STRUCT 				= 0x13b28
 
 SECTIONS = {
 	"Bridge Items": (BRIDGE_ITEMS_OFFSET, readBridgeItems),
-	"Away Team Presets": (AWAY_TEAM_PRESETS_OFFSET, readAwayTeamPresets),
+	"Transporter Pads": (TRANSPORTER_PADS_OFFSET, readTransporterPads),
+	"Transporter Walk-in Stops": (TRANSPORTER_WALKIN_STOPS_OFFSET, readSpriteStopsWalkIn),
+	"Transporter Walk-out Stops": (TRANSPORTER_WALKOUT_STOPS_OFFSET, readSpriteStopsWalkOut),
+	"Transporter Team Presets": (TRANSPORTER_TEAM_PRESETS_OFFSET, readTransporterTeamPresets),
+	"Transporter Beamdown Coordinates": (TRANSPORTER_BEAMDOWN_COORDS_OFFSET, readTransporterBeamdownCoords),
 	"Engineering Readouts": (ENGINEERING_READOUTS_OFFSET, readEngineeringReadouts),
 	"Engineering Screen Buttons": (ENGINEERING_SCREEN_BUTTONS_OFFSET, readEngineeringScreenButtons),
 	"Engineering Delegate Buttons": (ENGINEERING_DELEGATE_BUTTONS_OFFSET, readEngineeringDelegateButton),
@@ -480,7 +524,11 @@ def ovl(ovl_path):
 
 	sections = [
 		"Bridge Items",
-		"Away Team Presets",
+		"Transporter Pads",
+		"Transporter Walk-in Stops",
+		"Transporter Walk-out Stops",
+		"Transporter Team Presets",
+		"Transporter Beamdown Coordinates",
 		"Engineering Readouts",
 		"Engineering Screen Buttons",
 		"Engineering Delegate Buttons",
@@ -500,12 +548,8 @@ def ovl(ovl_path):
 	data = {}
 	for section_name in sections:
 		f.setOffset(SECTIONS[section_name][0])
-		print(f"#     {f.pos():#x}    {f.offset():#x}    {section_name}")
+		#print(f"#     {f.pos():#x}    {f.offset():#x}    {section_name}")
 		data[section_name] = SECTIONS[section_name][1](f)
-		print(f"#     {f.pos():#x}    {f.offset():#x}")
+		#print(f"#     {f.pos():#x}    {f.offset():#x}")
 
-	#print(f"#     {f.pos():#x}    {f.offset():#x}")
-
-	#dump(data, open("sttng.ovl.json", "w"), indent="\t", cls=AFU.Utils.Encoder)
-	
 	return data
