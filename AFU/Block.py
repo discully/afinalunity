@@ -1,3 +1,5 @@
+from matplotlib.pylab import block
+
 import AFU.File as File
 from enum import IntEnum, Enum
 
@@ -257,12 +259,7 @@ def _readObjectId(f):
 def _readEntryHeader(f, expected_header_type):
 	header = {}
 
-	
-	parent_id = f.readUInt8()
-	parent_screen = f.readUInt8()
-	parent_world = f.readUInt8()
-	parent_unused = f.readUInt8()
-	header["parent_id"] = ObjectId(parent_id, parent_screen, parent_world, parent_unused)
+	header["parent_id"] = _readObjectId(f)
 
 	header["counter2"] = f.readUInt8()
 	header["counter3"] = f.readUInt8()
@@ -305,9 +302,10 @@ def _getVoiceFile(speaker, voice, file_type=None):
 
 
 def _readVoiceId(f):
-	voice_id = f.readUInt32()
-	voice_group = f.readUInt32()
-	voice_subgroup = f.readUInt16()
+	# TODO: Rename voice id fields?
+	voice_id = f.readUInt32() # phrase
+	voice_group = f.readUInt32() # world
+	voice_subgroup = f.readUInt16() # conversation
 	return {
 		"id": voice_id,
 		"group": voice_group,
@@ -474,19 +472,16 @@ def _readObject(f, block):
 
 	block["object_id"] = _readObjectId(f)
 	block["curr_screen"] = f.readUInt8()
-
-	block["unknown_3"] = f.readUInt8()
-
+	f.readUInt8() # Unread. Probably nearby junk, since it often matches the world or screen ids.
 	block["width"] = f.readSInt16()
 	block["height"] = f.readSInt16()
-	block["x"] = f.readSInt16()
+	block["x"] = f.readSInt16() # World coords
 	block["y"] = f.readSInt16()
 	block["z"] = f.readSInt16()
 	block["universe_x"] = f.readSInt16()
 	block["universe_y"] = f.readSInt16()
 	block["universe_z"] = f.readSInt16()
-
-	block["y_adjust"] = f.readSInt16()  # TODO: this doesn't work properly (see DrawOrderComparison)
+	block["draw_order"] = f.readSInt16()  # higher values get drawn further back
 	block["anim_index"] = f.readUInt16()
 	block["sprite_id"] = f.readUInt16()
 	block["region_id"] = f.readUInt32()
@@ -495,41 +490,29 @@ def _readObject(f, block):
 	n_uses = f.readUInt8()
 	n_gets = f.readUInt8()
 	n_looks = f.readUInt8()
-
-	assert(f.readUInt8() == 0)
-
+	block["user_controlled"] = f.readUInt8() # Always 0 in the file
 	block["walk_type"] = ObjectWalkType(f.readUInt8())
 	n_descriptions = f.readUInt8()
 	block["name"] = f.readStringBuffer(20)
-
-	for i, thing in enumerate(["DESCRIPTION", "USE", "LOOK", "WALK", "TIME"]):  # TODO: pointers to the relevant blocks?
-		unknown_a1 = f.readUInt16()
-		unknown_a2 = f.readUInt8()
-		unknown_a3 = f.readUInt8()
-		block["unknown_{}".format(thing)] = (unknown_a1, unknown_a2, unknown_a3)
-		if i == 0:
-			block["transition"] = _readObjectId(f)
-
+	f.readUInt32() # DESCRIPTION pointer
+	block["transition"] = _readObjectId(f)
+	f.readUInt32() # USE pointer
+	f.readUInt32() # LOOK pointer
+	f.readUInt32() # WALK pointer
+	f.readUInt32() # TIME pointer
 	block["skills"] = f.readUInt16()
 	block["timer"] = f.readUInt16()
 	block["talk"] = f.readStringBuffer(100)
-
+	block["loc"] = [f.readUInt16() for i in range(2)]
+	
 	assert(f.readUInt16() == 0)
-	assert(f.readUInt16() == 0)
-	assert(f.readUInt16() == 0)
-	block["unknown_21"] = f.readUInt16()
+	block["unknown_21"] = f.readUInt16() # TODO: This is unread. But does it have any meaning?
 
 	block["voice"] = _readVoiceId(f)
-
-	cursor_id = f.readUInt8()
-	cursor_flag = f.readUInt8()
-	block["cursor"] = {
-		"id": cursor_id,
-		"flag": cursor_flag,
-	}
-
-	block["unknown_26"] = f.readUInt8()
-	block["unknown_27"] = f.readUInt8()
+	block["exit_cursor_id"] = f.readUInt8() # 0=down, 1=left, 2=right, 3=up
+	block["exit_cursor_flag"] = f.readUInt8()
+	block["talk_start"] = f.readUInt8() # TODO: Are these an index for sprites to start/stop talking? 0xff is unset??
+	block["talk_end"] = f.readUInt8()
 
 	assert(f.readUInt16() == 0)
 
