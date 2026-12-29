@@ -570,20 +570,6 @@ def _readObject(f, block):
 	assert(len(block["looks"]) == n_looks)
 	assert(len(block["timers"]) <= 1) # timers can only have one result
 
-	if False:
-		for i,use in enumerate(block["uses"]):
-			for entry in use:
-				if type(entry) is list:
-					for l in entry:
-						assert(l["header"]["counter2"] == i + 1)
-				else:
-					print("")
-					print(entry)
-					if entry["type"] == BlockType.CHOICE:
-						assert(entry["header"]["counter3"] == i + 1)
-					else:
-						assert(entry["header"]["counter2"] == i + 1)
-
 	return False
 
 
@@ -614,7 +600,7 @@ def _readConversation(f, block):
 	assert (block["_length"] == 0x7c)
 	assert(f.readUInt16() == 9)
 
-	_readEntryHeader(f, 0x49)
+	block["header"] = _readEntryHeader(f, 0x49)
 	block["world_id"] = f.readUInt16()
 	block["conversation_id"] = f.readUInt16()
 	block["situation_id"] = f.readUInt16()
