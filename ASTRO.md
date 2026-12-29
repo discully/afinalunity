@@ -285,27 +285,27 @@ Planets are generated during run time, and are not present in any static files.
 | Offset | Offset | Name               | Type | Description |
 | ---:   | ---:   | :---               | ---: | :---        |
 |   0x00 |      0 | planet_index       | 32u  | Planet's index within its system |
-|   0x04 |      4 | planet_unknown4    | 32u  |  |
+|   0x04 |      4 | planet_unknown4    | 32u  | unused? |
 |   0x08 |      8 | planet_random_seed | 32u  | Used to generate the planet's information |
-|   0x0C |     12 | planet_x           | 32u  | Planet's coordinates within its system |
-|   0x10 |     16 | planet_y           | 32u  | Planet's coordinates within its system |
-|   0x14 |     20 | planet_z           | 32u  | Planet's coordinates within its system |
+|   0x0C |     12 | planet_orbit_LH    | 32u  | Planet's orbital distance within its system in light-hours |
+|   0x10 |     16 | planet_orbit_LMi   | 32u  | Planet's orbital distance within its system in light-minutes |
+|   0x14 |     20 | planet_orbit_LS    | 32u  | Planet's orbital distance within its system in light-seconds |
 |   0x18 |     24 | planet_ptr_desc    | 32u  | String of the planet's description |
 |   0x1C |     28 | planet_ptr_name    | 32u  | String of the planet's name |
-|   0x20 |     32 | planet_flags       | 16u  | See "Planet Flags" below |
+|   0x20 |     32 | planet_flags       | 8u   | See "Planet Flags" below |
 |   0x22 |     34 | planet_nth         | 16u  | The n'th planet created (same as the index) |
 |   0x24 |     36 | planet_class       | 32u  | See "Planet Class" below |
 |   0x28 |     40 | planet_n_moons     | 32u  | Number of moons orbiting the planet |
 |   0x2C |     44 | planet_ptr_alias   | 32u  | String of alternative name for the planet |
 |   0x30 |     48 | planet_ptr_moons   | 32u  | Pointer to array of moon structs |
 
-Total length 34 bytes.
+Total length 0x52 bytes.
 
 #### Planet Flags
 
 The planet_flags field is a bitfield encoding the following values:
  * 0x1 - An asteroid belt is orbiting after this planet
- * 0x2 - Unkown. Possibly set if no outpost. Never checked?
+ * 0x2 - Unknown. Possibly set if no outpost. Never checked?
  * 0x10 - Inhabited
 
 #### Planet Class
@@ -321,18 +321,19 @@ Moons are generated during run time, and are not present in any static files.
 | ---:   | ---:   | :---             | ---: | :---        |
 |   0x00 |      0 | moon_unknown0    | 32u  | unused? |
 |   0x04 |      4 | moon_unknown4    | 32u  | unused? |
-|   0x08 |      8 | moon_random_seed | 32u  | Used to generate the moon's information |
-|   0x0C |     12 | moon_x           | 32u  | moon's coordinates within its system |
-|   0x10 |     16 | moon_y           | 32u  | moon's coordinates within its system |
-|   0x14 |     20 | moon_z           | 32u  | moon's coordinates within its system |
-|   0x18 |     24 | moon_ptr_desc    | 32u  | String of the moon's description |
-|   0x1C |     28 | moon_unknown32   |  8u  | unused? |
-|   0x1D |     29 | moon_unknown33   |  8u  | unused? |
-|   0x1E |     30 | moon_class_int   |  8u  | Interpreted the same as "Planet Class" above |
-|   0x1F |     31 | moon_unknown35   |  8u  | unused? |
-|   0x20 |     32 | moon_ptr_alias   | 32u  | String of alternative name for the moon |
+|   0x08 |      8 | moon_random_seed | 32u  | used to generate the moon's information |
+|   0x0C |     12 | moon_orbit_LH    | 32u  | moon's orbital distance in the system in light-hours |
+|   0x10 |     16 | moon_orbit_LMi   | 32u  | moon's orbital distance in the system in light-minutes |
+|   0x14 |     20 | moon_orbit_LS    | 32u  | moon's orbital distance in the system in light-seconds |
+|   0x18 |     24 | moon_ptr_desc    | 32u  | string of the moon's description |
+|   0x1C |     28 | moon_ptr_name    | 32u  | string of the moon's name |
+|   0x20 |     32 | moon_flags       |  8u  | same flags as for a planet |
+|   0x21 |     33 | moon_unknown33   |  8u  | unused? |
+|   0x22 |     34 | moon_class_int   |  8u  | interpreted the same as "Planet Class" above |
+|   0x23 |     35 | moon_unknown35   |  8u  | unused? |
+|   0x24 |     36 | moon_ptr_alias   | 32u  | string of alternative name for the moon |
 
-Total length 36 bytes.
+Total length 40 bytes.
 
 
 
