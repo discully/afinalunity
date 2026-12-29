@@ -179,14 +179,26 @@ def _readBlockConverations(f, block):
 	
 	conversation_buffer = []
 	for i in range(conversation_buffer_n):
-		conversation_buffer.append([f.readUInt32() for j in range(3)])
+		conv = {}
+		conv["world"] = f.readUInt8()
+		conv["conversation"] = f.readUInt8()
+		conv["n_situations"] = f.readSInt16()
+		conv["situation_index"] = f.readSInt16()
+		f.readUInt16() # padding
+		f.readUInt32() # pointer to situations
+		conversation_buffer.append(conv)
 	
 	situation_buffer = []
 	for i in range(situation_buffer_n):
-		situation_buffer.append([f.readUInt32() for j in range(3)])
+		sit = {}
+		sit["n_states"] = f.readSInt16()
+		sit["action_index"] = f.readSInt16()
+		f.readUInt32() # pointer to actions
+		assert(f.readUInt32() == 0) # pointer to responses
+		situation_buffer.append(sit)
 	
 	action_buffer = [f.readUInt8() for j in range(action_buffer_n)]
-
+	
 	conversation_history_n = f.readUInt32()
 	conversation_history = []
 	for i in range(conversation_history_n):
@@ -204,13 +216,13 @@ def _readBlockConverations(f, block):
 				assert(c_index == 0xff)
 				c_line = f.readString()
 			else:
-				c_id = f.readUInt8()
+				c_situation = f.readUInt8()
 				c_state = f.readUInt8()
-				c_unknown1 = f.readUInt8()
-				c_unknown2 = f.readUInt8()
+				c_speaker = f.readUInt8()
+				c_reply_variant = f.readUInt8()
 				c_line = {
 					"world": c_world, "index": c_index,
-					"id": c_id, "state": c_state, "unknown1": c_unknown1, "unknown2": c_unknown2
+					"situation": c_situation, "state": c_state, "speaker": c_speaker, "reply_variant": c_reply_variant
 					}
 			conversation.append(c_line)
 		assert(f.pos() == c_start + c_size)

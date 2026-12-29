@@ -1,5 +1,3 @@
-from matplotlib.pylab import block
-
 import AFU.File as File
 from enum import IntEnum, Enum
 
@@ -41,9 +39,9 @@ class BlockType (Enum):
 	CONV_RESPONSE = 0x28
 	CONV_WHOCANSAY = 0x29
 	CONV_CHANGEACT_DISABLE = 0x30
-	CONV_CHANGEACT_SET = 0x31
+	CONV_CHANGEACT_ARM = 0x31
 	CONV_CHANGEACT_ENABLE = 0x32
-	CONV_CHANGEACT_UNKNOWN2 = 0x33
+	CONV_CHANGEACT_LOCK = 0x33
 	CONV_TEXT = 0x34
 	CONV_RESULT = 0x35
 	PHASER_STUN = 0x36
@@ -119,9 +117,9 @@ def _readBlock(f):
 			BlockType.CONV_RESPONSE: _readConvResponse,
 			BlockType.CONV_WHOCANSAY: _readConvWhocansay,
 			BlockType.CONV_CHANGEACT_DISABLE: _readChangeAction,
-			BlockType.CONV_CHANGEACT_SET: _readChangeAction,
+			BlockType.CONV_CHANGEACT_ARM: _readChangeAction,
 			BlockType.CONV_CHANGEACT_ENABLE: _readChangeAction,
-			BlockType.CONV_CHANGEACT_UNKNOWN2: _readChangeAction,
+			BlockType.CONV_CHANGEACT_LOCK: _readChangeAction,
 			BlockType.CONV_TEXT: _readConvText,
 			BlockType.CONV_RESULT: _readList,
 			BlockType.PHASER_STUN: _readList,
@@ -267,8 +265,7 @@ def _readEntryHeader(f, expected_header_type):
 
 	assert(f.readUInt8() == expected_header_type)
 
-	stop = f.readUInt8()
-	header["stop_here"] = None if stop == 0xff else bool(stop)
+	header["stop_here"] = bool(f.readUInt8())
 
 	# the state/response of this conversation block?, or 0xffff in an object
 	response = f.readUInt16()
@@ -327,7 +324,7 @@ def _getTextTargets(t):
 class ConversationResponseState (Enum):
 	ENABLED = 0x2
 	DISABLED = 0x3
-	UNKNOWN_1 = 0x4
+	LOCKED = 0x4
 
 
 def _readConvResponse(f, block):
@@ -350,7 +347,7 @@ def _readConvResponse(f, block):
 	block["unknown"].append([f.readUInt16() for i in range(5)])
 	block["voice"] = _readVoiceId(f)
 
-	conv_actions = (BlockType.CONV_CHANGEACT_DISABLE, BlockType.CONV_CHANGEACT_ENABLE, BlockType.CONV_CHANGEACT_SET, BlockType.CONV_CHANGEACT_UNKNOWN2)
+	conv_actions = (BlockType.CONV_CHANGEACT_DISABLE, BlockType.CONV_CHANGEACT_ENABLE, BlockType.CONV_CHANGEACT_ARM, BlockType.CONV_CHANGEACT_LOCK)
 
 	block["whocansay"] = []
 	block["text"] = []
@@ -472,7 +469,7 @@ def _readObject(f, block):
 
 	block["object_id"] = _readObjectId(f)
 	block["curr_screen"] = f.readUInt8()
-	f.readUInt8() # Unread. Probably nearby junk, since it often matches the world or screen ids.
+	f.readUInt8() # Unread. Probably nearby junk, since it often matches the world or screen ids, but not always.
 	block["width"] = f.readSInt16()
 	block["height"] = f.readSInt16()
 	block["x"] = f.readSInt16() # World coords
@@ -504,10 +501,7 @@ def _readObject(f, block):
 	block["timer"] = f.readUInt16()
 	block["talk"] = f.readStringBuffer(100)
 	block["loc"] = [f.readUInt16() for i in range(2)]
-	
-	assert(f.readUInt16() == 0)
-	block["unknown_21"] = f.readUInt16() # TODO: This is unread. But does it have any meaning?
-
+	block["unknown_c0"] = f.readUInt32() # Unread. Could be 2x 16 bit ints.
 	block["voice"] = _readVoiceId(f)
 	block["exit_cursor_id"] = f.readUInt8() # 0=down, 1=left, 2=right, 3=up
 	block["exit_cursor_flag"] = f.readUInt8()
@@ -515,7 +509,6 @@ def _readObject(f, block):
 	block["talk_end"] = f.readUInt8()
 
 	assert(f.readUInt16() == 0)
-
 	for i in range(21):
 		assert(f.readUInt32() == 0)
 
@@ -523,9 +516,11 @@ def _readObject(f, block):
 	if n_descriptions > 0:
 		descriptions = _readBlock(f)
 		assert(descriptions[0]["type"] == BlockType.DESCRIPTION)
+		
 		for desc in descriptions:
 
-			if desc["speaker"]["id"] == 0xff:
+			if False and desc["speaker"]["id"] == 0xff:
+				print(f.file_name, block["name"])
 				# Looks like 0xff means use a default speaker, though I'm not sure where that's set
 				# So replace with the voice id we'd expect at this point
 				assert(desc["speaker"]["world"] == 0)
@@ -577,17 +572,18 @@ def _readObject(f, block):
 	return False
 
 
-def _readDescription(f, block):
+def _readDescription(f: File, block):
 	block["_length"] = f.readUInt16()
 	assert (block["_length"] == 0xa5)
 
-	block["speaker"] = ObjectId(f.readUInt8(), 0, 0, 0)
+	# In principal, this could be an array of up to 15 speakers who could give this description.
+	# In practice, there is never more than one id, and the rest are unused.
+	# In three objects there are no ids... I'm guessing that means anyone can say it.
+	speaker_ids = [id for id in [f.readUInt8() for i in range(15)] if id != 0xff]
+	assert( len(speaker_ids) <= 1 )
+	block["speaker"] = ObjectId(speaker_ids[0],0,0,0) if speaker_ids else ObjectId(0xff,0,0,0)
 
-	for i in range(7):
-		assert(f.readUInt16() == 0xffff)
-
-	block["text"] = f.readStringBuffer(149)
-	block["unknown_2"] = f.readUInt8()  # Is this just corrupt entries and there should be a null byte here?
+	block["text"] = f.readStringBuffer(150)
 
 	voice = _readBlock(f)
 	assert(voice["type"] == BlockType.VOICE)
@@ -611,8 +607,10 @@ def _readConversation(f, block):
 	for i in range(99):
 		assert(f.readUInt8() == 0)
 
-	# TODO: This is generating invalid file names when world_id == 0xffff. Perhaps this is world 05f?
-	block["file"] = "w{0:03x}c{1:03d}.bst".format(block["world_id"], block["conv_id"])
+	# world_id == 0xffff means current world
+	# TODO: How do we get the world id in that instance? Or don't bother with this at all??
+	world_id = f"{block["world_id"]:03x}" if block["world_id"] != 0xffff else "###"
+	block["file"] = f"w{world_id}c{block["conv_id"]:03d}.bst"
 
 	return True
 
@@ -864,7 +862,7 @@ def _readCommunicate(f, block):
 
 	block["target_id"] = _readObjectId(f)
 	block["conversation_id"] = f.readUInt16()
-	block["sitaution_id"] = f.readUInt16()
+	block["situation_id"] = f.readUInt16()
 	block["hail_type"] = f.readUInt8()
 	assert(block["hail_type"] <= 0x10)
 
