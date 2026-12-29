@@ -1,8 +1,6 @@
 import AFU.File as File
 from enum import IntEnum, Enum
 
-db = False
-db_data = False
 
 ########################################################################################################################
 # Blocks Core
@@ -87,8 +85,6 @@ def _readBlock(f):
 	return_list = False
 	while more:
 		block = _readBlockHeader(f)
-
-		if db: print("{:>6x} {}".format(f.pos(), block["type"]))
 
 		handlers = {
 			BlockType.OBJECT: _readObject,
@@ -322,15 +318,30 @@ def _getTextTargets(t):
 
 
 class ConversationResponseState (Enum):
+	NONE = 0x0       # Runtime only. There is no response with this state number.
+	ARMED = 0x1      # Runtime only. Becomes ENABLED when a conversation starts at this situation.
 	ENABLED = 0x2
 	DISABLED = 0x3
-	LOCKED = 0x4
+	LOCKED = 0x4     # Not available, and the game will never change it to another state.
+
+# These voice groups aren't voices. They tell the speaker to turn.
+_CONV_TURNS = {0xfb: "right", 0xfc: "left"}
+
+
+# A conversation file is a flat list of responses, identified by situation ("id") and "state".
+# - When a situation is played, the responses which are ENABLED, which the speaker can say, and whose target is available,
+#   are collected. If there's one it is played, if there are several the player chooses.
+# - The game stores (and so lists in menus) the responses of a situation in the reverse of the order in the file.
+# - Then "actions" are applied, always in the order disable, arm, enable, lock, and then the results.
+# - "target_id" is who replies:
+#     0x10         the away team leader
+#     0x20 - 0x2f  crew member (id - 0x20) on the Enterprise
+#     0x30 - 0x40  crew member (id - 0x30) who only replies if they're in the away team
+#     0xffffffff   nobody
 
 
 def _readConvResponse(f, block):
-	block["unknown"] = []
-
-	block["id"] = f.readUInt16()
+	block["id"] = f.readUInt16() # the situation
 	block["state"] = f.readUInt16()
 
 	txts = f.readStringBuffer(255).split("@")
@@ -340,19 +351,25 @@ def _readConvResponse(f, block):
 		block["text1_vacs"] = _getTextTargets(txts[1])
 
 	block["response_state"] = ConversationResponseState(f.readUInt8())
-	block["unknown"].append([f.readUInt16() for i in range(3)])
-	block["next_situation"] = f.readUInt16()
-	block["unknown"].append([(f.readUInt16(),f.readUInt16()) for i in range(5)])
+	f.readUInt32() # WHOCANSAY pointer
+	block["unknown_108"] = f.readSInt16() # loaded by the game, but no use found
+	block["next_situation"] = f.readUInt16() # 0xffff ends the conversation
+	for i in range(5):
+		f.readUInt32() # DISABLE, ARM, ENABLE, LOCK, and RESULT pointers
 	block["target_id"] = _readObjectId(f)
-	block["unknown"].append([f.readUInt16() for i in range(5)])
+	block["unknown_124"] = f.readSInt16() # loaded by the game, but no use found
+	f.readUInt32() # Text pointer
+	f.readUInt32() # Next response pointer
 	block["voice"] = _readVoiceId(f)
+	if block["voice"]["group"] in _CONV_TURNS:
+		block["turn"] = _CONV_TURNS[ block["voice"]["group"] ]
 
-	conv_actions = (BlockType.CONV_CHANGEACT_DISABLE, BlockType.CONV_CHANGEACT_ENABLE, BlockType.CONV_CHANGEACT_ARM, BlockType.CONV_CHANGEACT_LOCK)
+	conv_actions = (BlockType.CONV_CHANGEACT_DISABLE, BlockType.CONV_CHANGEACT_ARM, BlockType.CONV_CHANGEACT_ENABLE, BlockType.CONV_CHANGEACT_LOCK)
 
 	block["whocansay"] = []
 	block["text"] = []
 	block["actions"] = []
-	block["results"] = []
+	block["results"] = [] # if there's more than one, the game only uses the last
 
 	while True:
 		sub_block = _readBlock(f)
@@ -384,7 +401,7 @@ def _readConvResponse(f, block):
 		block["text"][0]["text"] = block["text"][0]["text"][:-1] + extra["text"]
 
 	#assert(len(block["text"]) == 1) # w006c035.bst, w05fc034.bst
-	if block["voice"]["id"] != 0xffffffff and block["voice"]["group"] != 0xcc:
+	if block["voice"]["id"] != 0xffffffff and block["voice"]["group"] != 0xcc and not "turn" in block:
 		if len(block["text1"]) > 0:
 			for who in block["whocansay"]:
 				if block["voice"]["group"] == 0xfd:
@@ -407,8 +424,6 @@ def _readConvResponse(f, block):
 		if len(text["text"]) > 0 and text["voice"]["group"] != 0xcc:
 			text["file"] = _getVoiceFile(block["target_id"], text["voice"])
 			text["speaker"] = block["target_id"]
-	if not db_data:
-		block.pop("unknown")
 
 	return False
 
@@ -418,10 +433,11 @@ def _readConvWhocansay(f, block):
 	block["_length"] = f.readUInt16()
 	assert(block["_length"] == 8)
 
-	# An id of 0x10 means anyone in the away team
+	# An id of 0x10 means anyone. Otherwise, the game only looks at the lowest 5 bits of the id,
+	# and treats every speaker who isn't in the crew as the same.
 	block["who"] = _readObjectId(f)
 
-	block["unknown"] = [f.readUInt8() for i in range(4)] # looks like an offset?
+	f.readUInt32() # Unread. Next WHOCANSAY pointer
 
 	return True
 
@@ -431,8 +447,7 @@ def _readConvText(f, block):
 	assert (block["_length"] == 0x10d)
 
 	block["text"] = f.readStringBuffer(255)
-	# two files have text2: w006c035.bst, w05fc034.bst
-	block["text2"] = f.readUInt32()
+	f.readUInt32() # Unread. Next TEXT pointer, so only non-zero in w006c035.bst, w05fc034.bst
 	block["voice"] = _readVoiceId(f)
 
 	return True
@@ -441,12 +456,9 @@ def _readConvText(f, block):
 def _readChangeAction(f, block):
 	assert(f.readUInt16() == 8)
 
-	block["response_id"] = f.readUInt16()
+	block["response_id"] = f.readUInt16() # the situation
 	block["state_id"] = f.readUInt16()
-	block["unknown"] = []
-	block["unknown"].append(f.readUInt8()) # unknown4
-	block["unknown"].append(f.readUInt8()) # unknown5
-	block["unknown"].append(f.readUInt16()) # unknown6
+	f.readUInt32() # Unread. Next CHANGEACT pointer
 
 	return True
 
@@ -594,6 +606,7 @@ def _readDescription(f: File, block):
 
 
 def _readConversation(f, block):
+	# Sets the state of a response in a conversation. It doesn't start the conversation.
 	block["_length"] = f.readUInt16()
 	assert (block["_length"] == 0x7c)
 	assert(f.readUInt16() == 9)
@@ -854,17 +867,42 @@ def _readTrigger(f, block):
 	return True
 
 
+class HailType (IntEnum):
+	"""
+	What the game does with a COMMUNICATE block. Unless stated otherwise, it's ignored in combat.
+	For TACTICAL, TACTICAL_ID, and DESTROY_SHIPS the conversation_id is the id of a combat encounter.
+	"""
+	PROMPT_HAIL = 0x0 # 0-3 are prompts from Worf, implemented but unused in .bst files
+	PROMPT_SUBSPACE = 0x1
+	PROMPT_PLANET = 0x2
+	PROMPT_SIGNAL = 0x3
+	BRIDGE = 0x4 # conversation on the bridge, probably with the viewscreen off
+	BRIDGE_VIEWSCREEN = 0x5 # conversation on the bridge, probably with the viewscreen on
+	IMMEDIATE = 0x6 # conversation, as soon as the block is reached (also in combat)
+	VIEWSCREEN = 0x7 # conversation on the viewscreen (also in combat)
+	ANY_SCREEN = 0x8 # conversation on any screen. In combat, Worf announces it and waits for the player to hail
+	TRANSPORTER = 0x9 # go to the transporter room
+	TACTICAL = 0xa # go to the tactical screen
+	TACTICAL_ID = 0xb # set the encounter, without going to it. In combat, stops hostilities
+	COMBAT_STOP = 0xc # only in combat: stops hostilities
+	COMBAT_LEAVE = 0xd # only in combat: return to the bridge
+	COMBAT_WAIT = 0xe # only in combat: waits for the player to hail. Implemented but unused in .bst files
+	COMBAT_START = 0xf # only in combat: starts hostilities
+	DESTROY_SHIPS = 0x10 # as TACTICAL. In combat, stops hostilities and the ships are destroyed
+
+
 def _readCommunicate(f, block):
 	block["_length"] = f.readUInt16()
 	assert(block["_length"] == 0x7c)
 	assert(f.readUInt16() == 9)
 	block["header"] = _readEntryHeader(f, 0x4c)
 
+	# If there's a target, the game uses the conversation in the target's "talk" instead of the one here,
+	# unless the type is VIEWSCREEN or ANY_SCREEN.
 	block["target_id"] = _readObjectId(f)
 	block["conversation_id"] = f.readUInt16()
 	block["situation_id"] = f.readUInt16()
-	block["hail_type"] = f.readUInt8()
-	assert(block["hail_type"] <= 0x10)
+	block["hail_type"] = HailType(f.readUInt8())
 
 	for i in range(25):
 		assert(f.readUInt32() == 0)

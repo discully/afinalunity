@@ -177,6 +177,7 @@ def _readBlockConverations(f, block):
 	action_buffer_n = f.readUInt32()
 	action_buffer_size = f.readUInt32()
 	
+	# One entry for each conversation used so far, in the order they were first started
 	conversation_buffer = []
 	for i in range(conversation_buffer_n):
 		conv = {}
@@ -197,8 +198,27 @@ def _readBlockConverations(f, block):
 		assert(f.readUInt32() == 0) # pointer to responses
 		situation_buffer.append(sit)
 	
-	action_buffer = [f.readUInt8() for j in range(action_buffer_n)]
-	
+	# The current state of each response
+	action_buffer = [Block.ConversationResponseState(f.readUInt8()) for j in range(action_buffer_n)]
+
+	#n_actions = 0
+	#for sit in situation_buffer:
+	#	assert(sit["action_index"] == n_actions)
+	#	n_actions += sit["n_states"]
+	#assert(n_actions == action_buffer_n)
+	#
+	## The state of each response, as: conv["situations"][situation][state]
+	## Not every entry in situation_buffer is used. Each time the player replays a conversation from the history,
+	## a bug in the game adds another (blank) copy of its situations.
+	#for conv in conversation_buffer:
+	#	start = conv["situation_index"]
+	#	end = start + conv["n_situations"]
+	#	assert(start >= 0 and end <= situation_buffer_n)
+	#	conv["situations"] = []
+	#	for sit in situation_buffer[start:end]:
+	#		i = sit["action_index"]
+	#		conv["situations"].append(action_buffer[i:i+sit["n_states"]])
+
 	conversation_history_n = f.readUInt32()
 	conversation_history = []
 	for i in range(conversation_history_n):
@@ -218,7 +238,7 @@ def _readBlockConverations(f, block):
 			else:
 				c_situation = f.readUInt8()
 				c_state = f.readUInt8()
-				c_speaker = f.readUInt8()
+				c_speaker = f.readUInt8() # 0xff if not one of the crew
 				c_reply_variant = f.readUInt8()
 				c_line = {
 					"world": c_world, "index": c_index,
@@ -605,7 +625,15 @@ def _readBlockGlobals(f, block):
 		elif x == 1:
 			data["dialogue_talking_pos"] = (f.readUInt16(), f.readUInt16())
 		elif x == 2:
-			data["unknown"] = [f.readUInt8() for i in range(0x20)]
+			data["unknown"] = [f.readUInt8() for i in range(20)]
+			# The last hail. Once the game has acted on it, the conversation is -1 and the type is 0xff
+			data["last_hail"] = {
+				"object_id": f.readUInt32(),
+				"conversation": f.readSInt16(),
+				"situation": f.readSInt16(),
+				"type": f.readUInt8(),
+			}
+			[f.readUInt8() for i in range(3)] # padding?
 		elif x == 3:
 			data["astrogation_location_updated"] = (False, True)[f.readUInt8()]
 		elif x == 4:
