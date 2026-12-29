@@ -27,8 +27,11 @@ class BlockType (Enum):
 	TRIGGER = 0x16
 	COMMUNICATE = 0x17
 	CHOICE = 0x18
-	# 0x19, 0x20, 0x21, 0x22 unused?
-	# (planet, computer, game, encounter?)
+	# There are unused SHIP, ENCOUNTER and GAME 'apply' functions. They could correspond to these missing numbers:
+	# ??? = 0x19           # An empty 'read' function exists. No blocks are in any files.
+	# ??? = 0x20           # The game skips over this. No blocks are in any files.
+	# ??? = 0x21           # An empty 'read' function exists. No blocks are in any files.
+	# PLANET = 0x22        # Both 'read' and 'apply' functions exist. No blocks are in any files.
 	LIST_END_ENTRY = 0x23
 	LIST_BEGIN_ENTRY = 0x24
 	BLOCK_END = 0x25
@@ -255,9 +258,9 @@ def _readEntryHeader(f, expected_header_type):
 
 	header["parent_id"] = _readObjectId(f)
 
-	header["counter2"] = f.readUInt8()
-	header["counter3"] = f.readUInt8()
-	header["counter4"] = f.readUInt8()
+	header["entry_index"] = f.readUInt8() # Overwritten by the game. Which entry the list belongs to, from 1. Unused (0) in timers/phasers.
+	header["list_type"] = f.readUInt8() # Overwritten by the game. Which list the entry is in (0=use, 1=get, etc.)
+	header["order"] = f.readUInt8() # The position in which teh block runs within its entry, from 1. (sorted by game)
 
 	assert(f.readUInt8() == expected_header_type)
 
