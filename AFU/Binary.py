@@ -24,6 +24,52 @@ def _readObjectId(f):
 
 
 
+# Fractal Data
+
+def _readFractalHSV(f):
+	h = f.readUInt16()
+	s = f.readUInt8()
+	v = f.readUInt8()
+	return [h,s,v]
+
+
+def _readFractalData(f):
+	data = {}
+	data["palette"] = f.readUInt16()
+	data["variant"] = f.readStringBuffer(1)
+	data["pattern"] = f.readStringBuffer(1)
+	data["roughness"] = f.readDouble()
+	data["hsv1"] = _readFractalHSV(f)
+	data["hsv2"] = _readFractalHSV(f)
+	return data
+	
+
+def readFractal(f):
+	terrain_limit = f.readSInt32()
+	roughness = f.readFloat()
+
+	raw_palettes = {}
+	for i in range(8):
+		offset = f.offset()
+		palette = [ [f.readUInt8() for rgb in range(3)] for col in range(128) ]
+		raw_palettes[offset] = palette
+
+	palettes = [ raw_palettes[f.readUInt32()] for i in range(8) ]
+
+	data = [ [ _readFractalData(f) for cls in range(10) ] for variant in range(16) ]
+
+	s_val = f.readUInt16()
+
+	return {
+		"terrain_limit": terrain_limit,
+		"roughness": roughness,
+		"palettes": palettes,
+		"data": data,
+		"s_value": s_val,
+	}
+
+
+
 # Bridge Items
 
 def _readBridgeItem(f):
@@ -491,6 +537,7 @@ def readMissionFixedAdvice(f):
 OVERLAY_OFFSET = 0x5fea4
 DATA_SEGMENT_OFFSET = OVERLAY_OFFSET + 0xf0000 # 0x14fea4
 
+FRACTAL_OFFSET                      = 0x69588
 BRIDGE_ITEMS_OFFSET 				= 0x6fb54
 TRANSPORTER_PADS_OFFSET 			= 0x7002C
 TRANSPORTER_WALKIN_STOPS_OFFSET		= 0x700AC
@@ -511,10 +558,12 @@ FORMAT_LIST_STRUCT 					= 0x13498
 FORMAT_WIN_STRUCT 					= 0x134e0
 FORMAT_OBJECT_CLASS 				= 0x136d8
 FORMAT_OBJECT_STRUCT 				= 0x13b28
-MISSION_FIXED_ADVICE                = 0x77544 #00167544
+MISSION_FIXED_ADVICE                = 0x77544
+
 
 
 SECTIONS = {
+	"Fractal Data": (FRACTAL_OFFSET, readFractal),
 	"Bridge Items": (BRIDGE_ITEMS_OFFSET, readBridgeItems),
 	"Transporter Pads": (TRANSPORTER_PADS_OFFSET, readTransporterPads),
 	"Transporter Walk-in Stops": (TRANSPORTER_WALKIN_STOPS_OFFSET, readSpriteStopsWalkIn),
@@ -539,10 +588,28 @@ SECTIONS = {
 }
 
 
-def ovl(ovl_path):
+def _ovl(ovl_path, sections):
 	f = File.DatabaseFile(ovl_path)
 	f.setOffsetBase(DATA_SEGMENT_OFFSET)
 
+	data = {}
+	for section_name in sections:
+		f.setOffset(SECTIONS[section_name][0])
+		#print(f"#     {f.pos():#x}    {f.offset():#x}    {section_name}")
+		data[section_name] = SECTIONS[section_name][1](f)
+		#print(f"#     {f.pos():#x}    {f.offset():#x}")
+
+	return data
+
+
+def ovl_fractal(ovl_path):
+	sections = [
+		"Fractal Data",
+	]
+	return _ovl(ovl_path, sections)
+
+
+def ovl(ovl_path):
 	sections = [
 		"Bridge Items",
 		"Transporter Pads",
@@ -566,12 +633,4 @@ def ovl(ovl_path):
 		"Object Struct Format",
 		"Mission Fixed Advice",
 	]
-
-	data = {}
-	for section_name in sections:
-		f.setOffset(SECTIONS[section_name][0])
-		#print(f"#     {f.pos():#x}    {f.offset():#x}    {section_name}")
-		data[section_name] = SECTIONS[section_name][1](f)
-		#print(f"#     {f.pos():#x}    {f.offset():#x}")
-
-	return data
+	return _ovl(ovl_path, sections)
