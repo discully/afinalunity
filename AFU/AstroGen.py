@@ -421,7 +421,7 @@ def planetGetClass(system, planet):
 	else:
 		u2 = _random(99)
 		if u2 < 0x2d:
-			_random(99)
+			u2 = _random(99)
 			if u2 < 0x5a:
 				u2 = _random(99)
 				if u2 < 0x5d:
