@@ -465,6 +465,25 @@ def readStructureFormat(f):
 	fmt["format"] = [_readStructureFormatEntry(f) for i in range(header["type"] - 1)]
 	return fmt
 
+
+
+# Mission
+
+def readMissionFixedAdvice(f):
+	advice = []
+	while True:
+		entry = {}
+		entry["param_1"] = f.readUInt32()
+		assert(entry["param_1"] in (0,2,5,0xffffffff))
+		entry["who"] = _readObjectId(f)
+		entry["param_3"] = hex(f.readUInt32())
+		entry["text"] = _readOffsetString(f)
+		if entry["param_1"] == 0xffffffff:
+			break
+		else:
+			advice.append(entry)
+	return advice
+
 	
 
 
@@ -492,6 +511,7 @@ FORMAT_LIST_STRUCT 					= 0x13498
 FORMAT_WIN_STRUCT 					= 0x134e0
 FORMAT_OBJECT_CLASS 				= 0x136d8
 FORMAT_OBJECT_STRUCT 				= 0x13b28
+MISSION_FIXED_ADVICE                = 0x77544 #00167544
 
 
 SECTIONS = {
@@ -514,7 +534,8 @@ SECTIONS = {
 	"List Struct Format": (FORMAT_LIST_STRUCT, readStructureFormat),
 	"Window Struct Format": (FORMAT_WIN_STRUCT, readStructureFormat),
 	"Object Class Format": (FORMAT_OBJECT_CLASS, readStructureFormat),
-	"Object Struct Format": (FORMAT_OBJECT_STRUCT, readStructureFormat)
+	"Object Struct Format": (FORMAT_OBJECT_STRUCT, readStructureFormat),
+	"Mission Fixed Advice": (MISSION_FIXED_ADVICE, readMissionFixedAdvice),
 }
 
 
@@ -542,7 +563,8 @@ def ovl(ovl_path):
 		"List Struct Format",
 		"Window Struct Format",
 		"Object Class Format",
-		"Object Struct Format"
+		"Object Struct Format",
+		"Mission Fixed Advice",
 	]
 
 	data = {}
