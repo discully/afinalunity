@@ -10,7 +10,7 @@ def _stripDebugElements(x):
 			_stripDebugElements(y)
 	elif type(x) is dict:
 		for k in list(x.keys()):
-			if k.startswith("_"):
+			if type(k) is str and k.startswith("_"):
 				x.pop(k)
 			else:
 				_stripDebugElements(x[k])
@@ -18,7 +18,7 @@ def _stripDebugElements(x):
 def _stripUnknownElements(x):
 	if type(x) is dict:
 		for k in list(x.keys()):
-			if k.startswith("unknown_"):
+			if type(k) is str and k.startswith("unknown_"):
 				x.pop(k)
 			else:
 				_stripUnknownElements(x[k])
@@ -49,32 +49,24 @@ def _stripSpriteAudio(file_path, x):
 			block["audio"] = f"{file_path.name}.{block["offset"]}.mac"
 
 
-
-def main():
-	parser = ArgumentParser()
-	parser.add_argument("file", type=Path, help="Path to the file to be converted")
-	parser.add_argument("-i", "--image_data", action="store_true", help='Include image data in export of computer.db', default=False)
-	parser.add_argument("-o", "--output_dir", type=Path, help="Output directory to place json in", default=".")
-	parser.add_argument("-d", "--debug", action="store_true", help="Include debug data in export", default=False)
-	args = parser.parse_args()
-
-	file_type = AFU.identify( args.file )
+def afu_to_json(file_path: Path, output_path: Path, include_image_data=False, include_debug_data=False):
+	file_type = AFU.identify(file_path)
 	file_handler = AFU.handler(file_type)
 
 	if file_type == AFU.FileType.SPRITE:
-		data = file_handler(args.file, render=False)
+		data = file_handler(file_path, render=False)
 	else:
-		data = file_handler(args.file)
+		data = file_handler(file_path)
 
-	if not args.image_data:
+	if not include_image_data:
 		if file_type == AFU.FileType.DATABASE_COMPUTER:
 			for value in data.values():
 				if "image" in value:
 					value["image"].pop("data")
 
-	if not args.debug:
+	if not include_debug_data:
 		if file_type == AFU.FileType.SPRITE:
-			_stripSpriteAudio(args.file, data)
+			_stripSpriteAudio(file_path, data)
 		elif file_type in [AFU.FileType.CONVERSATION, AFU.FileType.OBJECT, AFU.FileType.PHASER]:
 			_stripDebugElements(data)
 			_stripUnknownElements(data)
@@ -87,8 +79,20 @@ def main():
 			_stripDebugElements(data)
 			_stripUnknownElements(data)
 
-	output_path = "{}.json".format(args.output_dir.joinpath(args.file.name))
 	json.dump(data, open(output_path, "w"), indent="\t", cls=AFU.Utils.Encoder)
+
+
+def main():
+	parser = ArgumentParser()
+	parser.add_argument("file", type=Path, help="Path to the file to be converted")
+	parser.add_argument("-i", "--image_data", action="store_true", help='Include image data in export of computer.db', default=False)
+	parser.add_argument("-o", "--output_dir", type=Path, help="Output directory to place json in", default=".")
+	parser.add_argument("-d", "--debug", action="store_true", help="Include debug data in export", default=False)
+	args = parser.parse_args()
+
+	output_path = "{}.json".format(args.output_dir.joinpath(args.file.name))
+
+	afu_to_json(args.file, output_path, include_image_data=args.image_data, include_debug_data=args.debug)
 
 
 if __name__ == "__main__":
