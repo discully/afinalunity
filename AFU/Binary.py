@@ -56,7 +56,7 @@ def readFractal(f):
 
 	palettes = [ raw_palettes[f.readUInt32()] for i in range(8) ]
 
-	data = [ [ _readFractalData(f) for cls in range(10) ] for variant in range(16) ]
+	data = [ [ _readFractalData(f) for cls in range(16) ] for variant in range(16) ]
 
 	s_val = f.readUInt16()
 
