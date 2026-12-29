@@ -70,7 +70,7 @@ def alert(file_path):
 		sys = SystemEnt(s)
 		data.append({
 			"system": sys,
-			"value": f.readUInt32(),
+			"charge_target": f.readUInt32(),
 		})
 	assert(f.eof())
 	return data
