@@ -174,15 +174,15 @@ def _readBlockConverations(f, block):
 	conversation_buffer_size = f.readUInt32() # allocated size of the buffer
 	situation_buffer_n = f.readUInt32()
 	situation_buffer_size = f.readUInt32()
-	action_buffer_n = f.readUInt32()
-	action_buffer_size = f.readUInt32()
+	response_state_buffer_n = f.readUInt32()
+	response_state_buffer_size = f.readUInt32()
 	
 	# One entry for each conversation used so far, in the order they were first started
 	conversation_buffer = []
 	for i in range(conversation_buffer_n):
 		conv = {}
 		conv["world"] = f.readUInt8()
-		conv["conversation"] = f.readUInt8()
+		conv["conversation_id"] = f.readUInt8()
 		conv["n_situations"] = f.readSInt16()
 		conv["situation_index"] = f.readSInt16()
 		f.readUInt16() # padding
@@ -192,22 +192,22 @@ def _readBlockConverations(f, block):
 	situation_buffer = []
 	for i in range(situation_buffer_n):
 		sit = {}
-		sit["n_states"] = f.readSInt16()
-		sit["action_index"] = f.readSInt16()
-		f.readUInt32() # pointer to actions
+		sit["n_responses"] = f.readSInt16()
+		sit["response_index"] = f.readSInt16()
+		f.readUInt32() # pointer to response states
 		assert(f.readUInt32() == 0) # pointer to responses
 		situation_buffer.append(sit)
 	
 	# The current state of each response
-	action_buffer = [Block.ConversationResponseState(f.readUInt8()) for j in range(action_buffer_n)]
+	response_state_buffer = [Block.ConversationResponseState(f.readUInt8()) for j in range(response_state_buffer_n)]
 
-	#n_actions = 0
+	#n_responses = 0
 	#for sit in situation_buffer:
-	#	assert(sit["action_index"] == n_actions)
-	#	n_actions += sit["n_states"]
-	#assert(n_actions == action_buffer_n)
+	#	assert(sit["response_index"] == n_responses)
+	#	n_responses += sit["n_responses"]
+	#assert(n_responses == response_state_buffer_n)
 	#
-	## The state of each response, as: conv["situations"][situation][state]
+	## The state of each response, as: conv["situations"][situation_id][response_id]
 	## Not every entry in situation_buffer is used. Each time the player replays a conversation from the history,
 	## a bug in the game adds another (blank) copy of its situations.
 	#for conv in conversation_buffer:
@@ -216,8 +216,8 @@ def _readBlockConverations(f, block):
 	#	assert(start >= 0 and end <= situation_buffer_n)
 	#	conv["situations"] = []
 	#	for sit in situation_buffer[start:end]:
-	#		i = sit["action_index"]
-	#		conv["situations"].append(action_buffer[i:i+sit["n_states"]])
+	#		i = sit["response_index"]
+	#		conv["situations"].append(response_state_buffer[i:i+sit["n_responses"]])
 
 	conversation_history_n = f.readUInt32()
 	conversation_history = []
@@ -228,21 +228,21 @@ def _readBlockConverations(f, block):
 		assert(f.readUInt32() == c_size)
 		while True:
 			c_world = f.readUInt8()
-			c_index = f.readUInt8()
+			c_conversation_id = f.readUInt8()
 			if c_world == 0xff:
-				assert(c_index == 0xff)
+				assert(c_conversation_id == 0xff)
 				break
 			elif c_world == 0:
-				assert(c_index == 0xff)
+				assert(c_conversation_id == 0xff)
 				c_line = f.readString()
 			else:
-				c_situation = f.readUInt8()
-				c_state = f.readUInt8()
+				c_situation_id = f.readUInt8()
+				c_response_id = f.readUInt8()
 				c_speaker = f.readUInt8() # 0xff if not one of the crew
 				c_reply_variant = f.readUInt8()
 				c_line = {
-					"world": c_world, "index": c_index,
-					"situation": c_situation, "state": c_state, "speaker": c_speaker, "reply_variant": c_reply_variant
+					"world": c_world, "conversation_id": c_conversation_id,
+					"situation_id": c_situation_id, "response_id": c_response_id, "speaker": c_speaker, "reply_variant": c_reply_variant
 					}
 			conversation.append(c_line)
 		assert(f.pos() == c_start + c_size)
@@ -254,7 +254,7 @@ def _readBlockConverations(f, block):
 		"conversations": {
 			"conversation_buffer": conversation_buffer,
 			"situation_buffer": situation_buffer,
-			"action_buffer": action_buffer,
+			"response_state_buffer": response_state_buffer,
 			"conversation_history": conversation_history,
 			"recent_vacs": recent_vacs,
 		}
@@ -629,8 +629,8 @@ def _readBlockGlobals(f, block):
 			# The last hail. Once the game has acted on it, the conversation is -1 and the type is 0xff
 			data["last_hail"] = {
 				"object_id": f.readUInt32(),
-				"conversation": f.readSInt16(),
-				"situation": f.readSInt16(),
+				"conversation_id": f.readSInt16(),
+				"situation_id": f.readSInt16(),
 				"type": f.readUInt8(),
 			}
 			[f.readUInt8() for i in range(3)] # padding?

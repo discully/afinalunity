@@ -269,9 +269,9 @@ def getVoiceFilesFromBst(path):
 			for say in entry["whocansay"]:
 				if "vac" in say:
 					output.append(say["vac"])
-			for text in entry["text"]:
-				if "file" in text:
-					output.append(text)
+			for reply in entry["replies"]:
+				if "file" in reply:
+					output.append(reply)
 			for result in entry["results"]:
 				for result_set in result["entries"]:
 					for result_item in result_set:

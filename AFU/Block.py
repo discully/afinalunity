@@ -263,11 +263,11 @@ def _readEntryHeader(f, expected_header_type):
 
 	header["stop_here"] = bool(f.readUInt8())
 
-	# the state/response of this conversation block?, or 0xffff in an object
-	response = f.readUInt16()
-	state = f.readUInt16()
-	header["response_counter"] = None if response == 0xffff else response
-	header["state_counter"] = None if state == 0xffff else state
+	# which response this entry belongs to in a conversation, or 0xffff in an object
+	situation_id = f.readUInt16()
+	response_id = f.readUInt16()
+	header["situation_id"] = None if situation_id == 0xffff else situation_id
+	header["response_id"] = None if response_id == 0xffff else response_id
 
 	return header
 
@@ -318,7 +318,7 @@ def _getTextTargets(t):
 
 
 class ConversationResponseState (Enum):
-	NONE = 0x0       # Runtime only. There is no response with this state number.
+	NONE = 0x0       # Runtime only. There is no response with this id.
 	ARMED = 0x1      # Runtime only. Becomes ENABLED when a conversation starts at this situation.
 	ENABLED = 0x2
 	DISABLED = 0x3
@@ -328,11 +328,11 @@ class ConversationResponseState (Enum):
 _CONV_TURNS = {0xfb: "right", 0xfc: "left"}
 
 
-# A conversation file is a flat list of responses, identified by situation ("id") and "state".
+# A conversation file is a flat list of responses, identified by "situation_id" and "response_id".
 # - When a situation is played, the responses which are ENABLED, which the speaker can say, and whose target is available,
 #   are collected. If there's one it is played, if there are several the player chooses.
 # - The game stores (and so lists in menus) the responses of a situation in the reverse of the order in the file.
-# - Then "actions" are applied, always in the order disable, arm, enable, lock, and then the results.
+# - Then "changes" are applied, always in the order disable, arm, enable, lock, and then the results.
 # - "target_id" is who replies:
 #     0x10         the away team leader
 #     0x20 - 0x2f  crew member (id - 0x20) on the Enterprise
@@ -341,8 +341,8 @@ _CONV_TURNS = {0xfb: "right", 0xfc: "left"}
 
 
 def _readConvResponse(f, block):
-	block["id"] = f.readUInt16() # the situation
-	block["state"] = f.readUInt16()
+	block["situation_id"] = f.readUInt16()
+	block["response_id"] = f.readUInt16()
 
 	txts = f.readStringBuffer(255).split("@")
 	assert(len(txts) in (1,3))
@@ -364,11 +364,11 @@ def _readConvResponse(f, block):
 	if block["voice"]["group"] in _CONV_TURNS:
 		block["turn"] = _CONV_TURNS[ block["voice"]["group"] ]
 
-	conv_actions = (BlockType.CONV_CHANGEACT_DISABLE, BlockType.CONV_CHANGEACT_ARM, BlockType.CONV_CHANGEACT_ENABLE, BlockType.CONV_CHANGEACT_LOCK)
+	conv_changes = (BlockType.CONV_CHANGEACT_DISABLE, BlockType.CONV_CHANGEACT_ARM, BlockType.CONV_CHANGEACT_ENABLE, BlockType.CONV_CHANGEACT_LOCK)
 
 	block["whocansay"] = []
-	block["text"] = []
-	block["actions"] = []
+	block["replies"] = []
+	block["changes"] = []
 	block["results"] = [] # if there's more than one, the game only uses the last
 
 	while True:
@@ -388,19 +388,19 @@ def _readConvResponse(f, block):
 					"unused": whocansay["who"]["unused"],
 				})
 		elif t == BlockType.CONV_TEXT:
-			block["text"] += sub_block
-		elif t in conv_actions:
-			block["actions"].append(sub_block)
+			block["replies"] += sub_block
+		elif t in conv_changes:
+			block["changes"].append(sub_block)
 		elif t == BlockType.CONV_RESULT:
 			block["results"].append(sub_block)
 		else:
 			raise ValueError("Unexpected block type: {}".format(t))
 
-	if len(block["text"]) == 2 and block["text"][0]["text"][-1] == '>':
-		extra = block["text"].pop()
-		block["text"][0]["text"] = block["text"][0]["text"][:-1] + extra["text"]
+	if len(block["replies"]) == 2 and block["replies"][0]["text"][-1] == '>':
+		extra = block["replies"].pop()
+		block["replies"][0]["text"] = block["replies"][0]["text"][:-1] + extra["text"]
 
-	#assert(len(block["text"]) == 1) # w006c035.bst, w05fc034.bst
+	#assert(len(block["replies"]) == 1) # w006c035.bst, w05fc034.bst
 	if block["voice"]["id"] != 0xffffffff and block["voice"]["group"] != 0xcc and not "turn" in block:
 		if len(block["text1"]) > 0:
 			for who in block["whocansay"]:
@@ -420,10 +420,10 @@ def _readConvResponse(f, block):
 						"voice": block["voice"],
 						"text": block["text1"]
 					}
-	for text in block["text"]:
-		if len(text["text"]) > 0 and text["voice"]["group"] != 0xcc:
-			text["file"] = _getVoiceFile(block["target_id"], text["voice"])
-			text["speaker"] = block["target_id"]
+	for reply in block["replies"]:
+		if len(reply["text"]) > 0 and reply["voice"]["group"] != 0xcc:
+			reply["file"] = _getVoiceFile(block["target_id"], reply["voice"])
+			reply["speaker"] = block["target_id"]
 
 	return False
 
@@ -456,8 +456,8 @@ def _readConvText(f, block):
 def _readChangeAction(f, block):
 	assert(f.readUInt16() == 8)
 
-	block["response_id"] = f.readUInt16() # the situation
-	block["state_id"] = f.readUInt16()
+	block["situation_id"] = f.readUInt16()
+	block["response_id"] = f.readUInt16()
 	f.readUInt32() # Unread. Next CHANGEACT pointer
 
 	return True
@@ -613,17 +613,17 @@ def _readConversation(f, block):
 
 	_readEntryHeader(f, 0x49)
 	block["world_id"] = f.readUInt16()
-	block["conv_id"] = f.readUInt16()
-	block["conv_response"] = f.readUInt16()
-	block["conv_state"] = f.readUInt16()
-	block["action_type"] = ConversationResponseState(f.readUInt16())
+	block["conversation_id"] = f.readUInt16()
+	block["situation_id"] = f.readUInt16()
+	block["response_id"] = f.readUInt16()
+	block["response_state"] = ConversationResponseState(f.readUInt16())
 	for i in range(99):
 		assert(f.readUInt8() == 0)
 
 	# world_id == 0xffff means current world
 	# TODO: How do we get the world id in that instance? Or don't bother with this at all??
 	world_id = f"{block["world_id"]:03x}" if block["world_id"] != 0xffff else "###"
-	block["file"] = f"w{world_id}c{block["conv_id"]:03d}.bst"
+	block["file"] = f"w{world_id}c{block["conversation_id"]:03d}.bst"
 
 	return True
 
