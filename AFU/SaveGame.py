@@ -18,7 +18,7 @@ def _readBlockTravelHistory(f, block):
 		f.readUInt32() # ptr name
 		f.readUInt32() # ptr text
 		assert(f.readUInt16() == 0)
-		has_extra = {0: False, 0x10: True}[f.readUInt16()]
+		has_encounter = {0: False, 0x10: True}[f.readUInt16()]
 		f.readUInt32() # ptr name
 		f.readUInt32() # ptr text
 		assert(f.readUInt32() == 0)
@@ -49,37 +49,38 @@ def _readBlockTravelHistory(f, block):
 		
 		# Extra structure
 
-		if has_extra:
+		if has_encounter:
 			f.readUInt32() # ptr name
-			extra_global_coords = [f.readUInt32() for i in range(3)]
-			extra_system_coords = [f.readUInt32() for i in range(3)]
+			enc_global_coords = [f.readUInt32() for i in range(3)]
+			enc_system_coords = [f.readUInt32() for i in range(3)]
 			assert(f.readUInt32() == 0xffffffff)
-
-			extra_sector_id = f.readUInt16()
-			extra_oject_type = f.readUInt8()
-			extra_status = f.readUInt8() # TODO: Either 1 or 0. Think this is something to do with having been scanned/charterd.
+			enc_sector_id = f.readUInt16()
+			enc_oject_type = f.readUInt8()
+			enc_is_charted = bool(f.readUInt8())
+			enc_is_flyby = bool(f.readUInt8())
+			assert(f.readUInt8() == 0)
+			enc_obj_index = f.readUInt16()
+			enc_planet_index = f.readUInt16()
 			assert(f.readUInt16() == 0)
-			extra_system_index = f.readUInt16()
-			extra_planet_index = f.readUInt16()
-			assert(f.readUInt16() == 0)
-			extra_body_unknown26 = f.readUInt32()
+			enc_body_encounter_func = f.readUInt32()
 
-			if extra_system_index == 0xffff: extra_system_index = None
-			if extra_planet_index == 0xffff: extra_planet_index = None
-			if extra_oject_type == 0xff:
-				extra_oject_type = None
+			if enc_obj_index == 0xffff: enc_obj_index = None
+			if enc_planet_index == 0xffff: enc_planet_index = None
+			if enc_oject_type == 0xff:
+				enc_oject_type = None
 			else:
-				extra_oject_type = Astro.ObjectType(extra_oject_type)
+				enc_oject_type = Astro.ObjectType(enc_oject_type)
 
-			entry["extra"] = {
-				"global_coords": extra_global_coords,
-				"system_coords": extra_system_coords,
-				"sector_id": extra_sector_id,
-				"object_type": extra_oject_type,
-				"status": extra_status,
-				"system_index": extra_system_index,
-				"planet_index": extra_planet_index,
-				"body_unknown26": extra_body_unknown26,
+			entry["encounter"] = {
+				"global_coords": enc_global_coords,
+				"system_coords": enc_system_coords,
+				"sector_id": enc_sector_id,
+				"object_type": enc_oject_type,
+				"is_charted": enc_is_charted,
+				"is_flyby": enc_is_flyby,
+				"obj_index": enc_obj_index,
+				"planet_index": enc_planet_index,
+				"body_encounter_func": enc_body_encounter_func,
 			}
 
 		entry["name"] = f.readString()

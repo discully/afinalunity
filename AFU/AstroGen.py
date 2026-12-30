@@ -305,7 +305,7 @@ def _planetInit(system, planet):
 	_utilsSetOrbit(planet, system["scale"] & 0xffff, planet["nth_created"])
 	planet["_class_int"] = planetGetClass(system, planet)
 	
-	if system["flags"] & SystemFlags.STARBASE == 0:
+	if system["flags"] & SystemFlags.STATION == 0:
 		l14 = 0x3b < _random(99)
 	else:
 		l14 = False

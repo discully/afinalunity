@@ -88,7 +88,7 @@ def readAstroState(f):
 		speed = round(float(speed) / 100.0, 1)
 
 	unknown_flags.append(f.readUInt8())
-	journey_distance_space = f.readFloat() # not sure about what this is yet
+	journey_distance_space = f.readUInt32()
 	
 	selected_location_info = readLocationInfo(f)
 	
@@ -150,16 +150,16 @@ def readAstroState(f):
 	astrogation_speed_impulse = f.readUInt32() * 10
 	astrogation_max_warp = round(float(f.readUInt32()) / 100.0, 1)
 	
-	astrogation_dist = {}
-	astrogation_dist["light_years"] = f.readUInt32()
-	astrogation_dist["light_months"] = f.readUInt32()
-	astrogation_dist["light_days"] = f.readUInt32()
-	astrogation_dist["light_hours"] = f.readUInt32()
-	astrogation_dist["light_minutes"] = f.readUInt32()
-	astrogation_dist["light_seconds"] = f.readUInt32()
+	astrogation_time = {}
+	astrogation_time["years"] = f.readUInt32()
+	astrogation_time["months"] = f.readUInt32()
+	astrogation_time["days"] = f.readUInt32()
+	astrogation_time["hours"] = f.readUInt32()
+	astrogation_time["minutes"] = f.readUInt32()
+	astrogation_time["seconds"] = f.readUInt32()
 
-	astrogation_distance1 = f.readDouble()
-	astrogation_distance2 = f.readDouble()
+	astrogation_distance_LH10k = f.readDouble()
+	astrogation_distance_LY = f.readDouble()
 	astrogation_x1 = f.readUInt32()
 	astrogation_x2 = f.readUInt32()
 	
@@ -281,9 +281,9 @@ def readAstroState(f):
 				"speed_warp": astrogation_speed_warp,
 				"speed_impulse": astrogation_speed_impulse,
 				"speed_warp_max": astrogation_max_warp,
-				"distance": astrogation_dist,
-				"distance_1": astrogation_distance1,
-				"distance_2": astrogation_distance2,
+				"time": astrogation_time,
+				"distance_LH10k": astrogation_distance_LH10k,
+				"distance_light_years": astrogation_distance_LY,
 				"x1": astrogation_x1,
 				"x2": astrogation_x2,
 			},

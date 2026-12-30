@@ -131,6 +131,7 @@ def astroDb(file_path):
 				if station["type"] == ObjectType.STARBASE:
 					system["flags"] |= SystemFlags.STARBASE
 				station["coords"] = system["coords"]
+				# TODO: Get the planet's orbital coords?
 			else:
 				system["station_type"] = None
 				system["station_planet_index"] = None

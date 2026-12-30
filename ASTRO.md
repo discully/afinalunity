@@ -218,9 +218,9 @@ Outside a star system this could be a Buoy, Deep Space Station or Comm Relay.
 |   0x04 |      4 | station_id           |  16u |             |
 |   0x06 |      6 | station_type         |  16u | See Object Types below |
 |   0x08 |      8 | station_random_seed  |  32u | Not used? |
-|   0x0C |     12 | station_x            |  32u | Global co-ordinate x |
-|   0x10 |     16 | station_y            |  32u | Global co-ordinate y |
-|   0x14 |     20 | station_z            |  32u | Global co-ordinate z |
+|   0x0C |     12 | station_coord1       |  32u | Global co-ordinate x in a sector, or orbit light-seconds in a system |
+|   0x10 |     16 | station_coord2       |  32u | Global co-ordinate y in a sector, or orbit light-minutes in a system |
+|   0x14 |     20 | station_coord3       |  32u | Global co-ordinate z in a sector, or orbit light-hours in a system   |
 |   0x18 |     24 | station_ptr_desc     |  32u | String of station's description (set during execution) |
 |   0x1C |     28 | station_ptr_name     |  32u | String for name of station |
 |   0x20 |     32 | station_sector_id    |  16u | ID of sector station resides in  |
