@@ -686,8 +686,8 @@ class AlterFlags (IntEnum):
 	WALK = 0x2
 	INVENTORY_REMOVE = 0x4
 	INVENTORY_ADD = 0x8
+	ARCHIVE_ADD = 0x10
 	ARCHIVE_REMOVE = 0x20
-	ARCHIVE_ADD = 0x40
 	WALK_STOP = 0x40
 	DEACTIVATE = 0x80
 	ACTIVATE = 0x100
@@ -724,11 +724,10 @@ def _readAlter(f, block):
 	assert(block["voice"]["group"] != 0xffffffff or block["voice"]["subgroup"] == 0xffff)
 	assert(block["voice"]["group"] != 0xffffffff or block["voice"]["id"] == 0xffffffff)
 
-	# talk begin/end stuff??
-	block["unknown_talk1"] = f.readUInt8()
-	block["unknown_talk2"] = f.readUInt8()
-	assert(block["unknown_talk1"] in (0xff, 0, 1, 2, 3))
-	assert(block["unknown_talk2"] in (0xff, 0, 1))
+	block["exit_cursor_id"] = f.readUInt8()
+	block["exit_cursor_flag"] = f.readUInt8()
+	assert(block["exit_cursor_id"] in (0xff, 0, 1, 2, 3))
+	assert(block["exit_cursor_flag"] in (0xff, 0, 1))
 
 	for i in range(21):
 		assert(f.readUInt32() == 0)

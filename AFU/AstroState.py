@@ -78,8 +78,9 @@ def readAstroState(f):
 	destination_location_info["location_type"] = readLocationType(f)
 
 	destination_name = f.readStringBuffer(64)
-	unknown_graphic_data = [f.readUInt8() for i in range(384)]
-	unknown_flags = [f.readUInt8() for i in range(2)]
+	dest_planet_fractal_palette = [ [f.readUInt8() for rgb in range(3)] for col in range(128)]
+	flag_skip_sector_announcement = bool(f.readUInt8())
+	flag_prox_garidian_scout_explodes_disabled = bool(f.readUInt8())
 	is_impulse = (False, True)[f.readUInt8()]
 
 	if is_impulse:
@@ -87,12 +88,15 @@ def readAstroState(f):
 	else:
 		speed = round(float(speed) / 100.0, 1)
 
-	unknown_flags.append(f.readUInt8())
+	f.readUInt8() # unused
+
 	journey_distance_space = f.readUInt32()
 	
 	selected_location_info = readLocationInfo(f)
+	f.readUInt8() # unused
+	flag_lab_core_dump_timer_enabled = bool(f.readUInt8())
 	
-	unknown1c = [f.readUInt16() for x in range(6)]
+	unknown1c = [f.readUInt8() for x in range(10)]
 	
 	# aststat.dat offset = 0x25c
 	#
@@ -269,8 +273,10 @@ def readAstroState(f):
 			"previous_location_info": origin_location_info,
 			"destination_location_info": destination_location_info,
 			"destination_name": destination_name,
-			"unknown_graphic_data": unknown_graphic_data,
-			"unknown_flags": unknown_flags,
+			"dest_planet_fractal_palette": dest_planet_fractal_palette,
+			"flag_lab_core_dump_timer_enabled": flag_lab_core_dump_timer_enabled,
+			"flag_skip_sector_announcement":flag_skip_sector_announcement,
+			"flag_prox_garidian_scout_explodes_disabled":flag_prox_garidian_scout_explodes_disabled,
 			"is_impulse": is_impulse,
 			"journey_distance_space": journey_distance_space,
 			"unknown1c": unknown1c,

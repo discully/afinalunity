@@ -24,7 +24,31 @@ def _readObjectId(f):
 
 
 
+# Astrogation
+
+
+def readAstroStandardLocations(f):
+	locations = {}
+	for i in range(23):
+		key = f.readUInt32()
+		loc = {}
+		loc["sector_id"] = f.readUInt16()
+		index = f.readUInt16()
+		loc["system_id"] = None if index == 0xffff else index
+		index = f.readUInt16()
+		loc["planet_index"] = None if index == 0xffff else index
+		obj_type = f.readUInt16()
+		loc["obj_type"] = None if obj_type == 0xffff else AFU.Astro.ObjectType(obj_type)
+		index = f.readUInt16()
+		loc["body_station_index"] = None if index == 0xffff else index
+		loc["body_index"] = f.readUInt16()
+		locations[key] = loc
+	return locations
+
+
+
 # Fractal Data
+
 
 def _readFractalHSV(f):
 	h = f.readUInt16()
@@ -71,6 +95,7 @@ def readFractal(f):
 
 
 # Bridge Items
+
 
 def _readBridgeItem(f):
 	name = _readOffsetString(f)
@@ -537,6 +562,7 @@ def readMissionFixedAdvice(f):
 OVERLAY_OFFSET = 0x5fea4
 DATA_SEGMENT_OFFSET = OVERLAY_OFFSET + 0xf0000 # 0x14fea4
 
+ASTRO_STANDARD_LOCATIONS            = 0x68ff8
 FRACTAL_OFFSET                      = 0x69588
 BRIDGE_ITEMS_OFFSET 				= 0x6fb54
 TRANSPORTER_PADS_OFFSET 			= 0x7002C
@@ -563,6 +589,7 @@ MISSION_FIXED_ADVICE                = 0x77544
 
 
 SECTIONS = {
+	"Astro Standard Locations": (ASTRO_STANDARD_LOCATIONS, readAstroStandardLocations),
 	"Fractal Data": (FRACTAL_OFFSET, readFractal),
 	"Bridge Items": (BRIDGE_ITEMS_OFFSET, readBridgeItems),
 	"Transporter Pads": (TRANSPORTER_PADS_OFFSET, readTransporterPads),
@@ -611,6 +638,7 @@ def ovl_fractal(ovl_path):
 
 def ovl(ovl_path):
 	sections = [
+		"Astro Standard Locations",
 		"Bridge Items",
 		"Transporter Pads",
 		"Transporter Walk-in Stops",
